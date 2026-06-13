@@ -1,0 +1,24 @@
+{
+  "name": "Генератор мемов",
+  "short_name": "Мемы",
+  "description": "Создавай мемы прямо в браузере",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#e0e7ff",
+  "theme_color": "#7c3aed",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

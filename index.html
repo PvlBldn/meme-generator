@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Генератор мемов</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#7c3aed">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Мемы">
+  <link rel="apple-touch-icon" href="icon.svg">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #1e1b4b;
+      background: linear-gradient(135deg, #e0e7ff 0%, #fce7f3 100%) fixed;
+      padding: 28px 16px 52px;
+    }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    h1 {
+      font-size: clamp(1.75rem, 5vw, 2.6rem);
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #7c3aed 0%, #ec4899 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .tagline {
+      margin-top: 6px;
+      font-size: 0.9rem;
+      color: #7c6f9a;
+    }
+
+    /* ── Two-column layout ── */
+    .layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 20px;
+      max-width: 1100px;
+      margin: 0 auto;
+      align-items: start;
+    }
+
+    @media (max-width: 720px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    /* ── Glass panel ── */
+    .panel {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 4px 24px rgba(124, 58, 237, 0.08),
+                  0 1px 4px rgba(0, 0, 0, 0.04);
+    }
+
+    /* ── Controls ── */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .section-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #a78bfa;
+      margin-bottom: 10px;
+    }
+
+    /* Upload zone */
+    .upload-zone {
+      position: relative;
+      border: 2px dashed #c4b5fd;
+      border-radius: 14px;
+      padding: 22px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .upload-zone:hover,
+    .upload-zone.drag-over {
+      border-color: #7c3aed;
+      background: rgba(124, 58, 237, 0.04);
+    }
+
+    .upload-zone input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .upload-icon-wrap {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 10px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .upload-icon-wrap svg { width: 22px; height: 22px; color: white; }
+
+    .upload-main {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #4c1d95;
+      margin-bottom: 3px;
+      word-break: break-all;
+    }
+
+    .upload-sub { font-size: 0.78rem; color: #9ca3af; }
+
+    /* Text fields */
+    .text-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #6d28d9;
+      margin-bottom: 5px;
+    }
+
+    .field-group input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 2px solid #ede9fe;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      background: #faf5ff;
+      color: #1e1b4b;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+
+    .field-group input:focus {
+      border-color: #7c3aed;
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+      background: #fff;
+    }
+
+    .field-group input::placeholder { color: #c4b5fd; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 13px 18px;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.15s;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+    .btn-download {
+      background: linear-gradient(135deg, #059669, #0d9488);
+      color: white;
+      box-shadow: 0 4px 14px rgba(5, 150, 105, 0.3);
+    }
+
+    .btn-download:hover { box-shadow: 0 6px 20px rgba(5, 150, 105, 0.45); }
+
+    /* ── Preview panel ── */
+    .preview-panel {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 280px;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #c4b5fd;
+      user-select: none;
+    }
+
+    .empty-state svg {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 12px;
+      display: block;
+    }
+
+    .empty-state p { font-size: 0.9rem; }
+
+    canvas {
+      max-width: 100%;
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+      display: block;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Генератор мемов</h1>
+    <p class="tagline">Загрузи картинку — добавь текст — скачай мем</p>
+  </header>
+
+  <div class="layout">
+
+    <!-- ── Controls ── -->
+    <div class="panel controls">
+
+      <div>
+        <p class="section-label">Картинка</p>
+        <div class="upload-zone" id="upload-zone">
+          <input type="file" id="file-input" accept="image/*">
+          <div class="upload-icon-wrap">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <p class="upload-main" id="upload-name">Выбери картинку</p>
+          <p class="upload-sub">JPG · PNG · GIF · WebP</p>
+        </div>
+      </div>
+
+      <div class="text-section">
+        <p class="section-label">Текст</p>
+        <div class="field-group">
+          <label for="top-text">↑ Верхний текст</label>
+          <input type="text" id="top-text" placeholder="ТУТ ВЕРХНИЙ ТЕКСТ">
+        </div>
+        <div class="field-group">
+          <label for="bottom-text">↓ Нижний текст</label>
+          <input type="text" id="bottom-text" placeholder="А ТУТ НИЖНИЙ">
+        </div>
+      </div>
+
+      <button class="btn btn-download hidden" id="download-btn">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Скачать PNG
+      </button>
+
+    </div>
+
+    <!-- ── Preview ── -->
+    <div class="panel preview-panel">
+      <div class="empty-state" id="placeholder">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3"/>
+          <circle cx="8.5" cy="8.5" r="1.5"/>
+          <polyline points="21 15 16 10 5 21"/>
+        </svg>
+        <p>Превью появится здесь</p>
+      </div>
+      <canvas id="canvas" class="hidden"></canvas>
+    </div>
+
+  </div>
+
+  <script>
+    const fileInput   = document.getElementById('file-input');
+    const uploadZone  = document.getElementById('upload-zone');
+    const canvas      = document.getElementById('canvas');
+    const placeholder = document.getElementById('placeholder');
+    const downloadBtn = document.getElementById('download-btn');
+    const topInput    = document.getElementById('top-text');
+    const botInput    = document.getElementById('bottom-text');
+    const uploadName  = document.getElementById('upload-name');
+    const ctx         = canvas.getContext('2d');
+
+    let currentImage = null;
+
+    function fontSize() {
+      return Math.max(24, Math.floor(canvas.height * 0.09));
+    }
+
+    function drawMemeText(text, x, y) {
+      const size = fontSize();
+      ctx.font        = `900 ${size}px Impact, Arial Black, sans-serif`;
+      ctx.textAlign   = 'center';
+      ctx.lineWidth   = size * 0.12;
+      ctx.strokeStyle = '#000';
+      ctx.lineJoin    = 'round';
+      ctx.fillStyle   = '#fff';
+      const upper = text.toUpperCase();
+      ctx.strokeText(upper, x, y);
+      ctx.fillText(upper, x, y);
+    }
+
+    function redraw() {
+      if (!currentImage) return;
+      ctx.drawImage(currentImage, 0, 0);
+      const cx   = canvas.width / 2;
+      const size = fontSize();
+      const pad  = size * 0.3;
+      if (topInput.value) drawMemeText(topInput.value, cx, size + pad);
+      if (botInput.value) drawMemeText(botInput.value, cx, canvas.height - pad);
+    }
+
+    function processFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        canvas.width  = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        currentImage  = img;
+        URL.revokeObjectURL(url);
+        placeholder.classList.add('hidden');
+        canvas.classList.remove('hidden');
+        downloadBtn.classList.remove('hidden');
+        uploadName.textContent = file.name.length > 24
+          ? file.name.slice(0, 22) + '…'
+          : file.name;
+        redraw();
+      };
+      img.src = url;
+    }
+
+    fileInput.addEventListener('change', () => processFile(fileInput.files[0]));
+
+    /* Drag and drop */
+    uploadZone.addEventListener('dragover', e => {
+      e.preventDefault();
+      uploadZone.classList.add('drag-over');
+    });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+    uploadZone.addEventListener('drop', e => {
+      e.preventDefault();
+      uploadZone.classList.remove('drag-over');
+      processFile(e.dataTransfer.files[0]);
+    });
+
+    topInput.addEventListener('input', redraw);
+    botInput.addEventListener('input', redraw);
+
+    downloadBtn.addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.download = 'meme.png';
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    });
+
+    /* Service Worker */
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+  </script>
+
+</body>
+</html>
